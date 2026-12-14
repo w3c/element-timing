@@ -1,14 +1,14 @@
 <pre class=metadata>
 Title: Element Timing API
-Status: CG-DRAFT
+Status: ED
 Shortname: element-timing
-Group: WICG
+Group: webperf
 Level: 1
 Editor: Ian Clelland, Google https://google.com, iclelland@chromium.org, w3cid 76841
         Tim Dresser, Google https://google.com, tdresser@chromium.org
 Former Editor: Nicolás Peña Moreno, Google https://google.com, npm@chromium.org
-URL: https://wicg.github.io/element-timing
-Repository: https://github.com/WICG/element-timing
+URL: https://w3c.github.io/element-timing/
+Repository: https://github.com/w3c/element-timing
 Test Suite: https://github.com/web-platform-tests/wpt/tree/master/element-timing
 Abstract: This document defines an API that enables monitoring when large or developer-specified image elements and text nodes are displayed on screen.
 Default Highlight: js
@@ -22,7 +22,6 @@ urlPrefix: https://w3c.github.io/performance-timeline/; spec: PERFORMANCE-TIMELI
         text: entryType; url: #dom-performanceentry-entrytype;
         text: startTime; url: #dom-performanceentry-starttime;
         text: duration; url: #dom-performanceentry-duration;
-    type: dfn; url: #dfn-queue-a-performanceentry; text: queue the PerformanceEntry;
     type: interface; url: #the-performanceobserver-interface; text: PerformanceObserver;
     type: attribute; for: PerformanceObserver;
         text: supportedEntryTypes; url: #supportedentrytypes-attribute;
@@ -37,14 +36,12 @@ urlPrefix: https://wicg.github.io/largest-contentful-paint/; spec: LARGEST-CONTE
 urlPrefix: https://w3c.github.io/paint-timing/; spec: PAINT-TIMING;
     type: dfn; url:#set-of-owned-text-nodes; text: set of owned text nodes;
     type: dfn; url:#process-image-that-finished-loading; text: process image that finished loading;
-    type: dfn; url:#timing-eligible; text: timing-eligible
-    type: dfn; url:#the-paint-timing-steps; text: the paint timing steps
-    type: dfn; url:#exposed-for-paint-timing; text: exposed for paint timing
     type: dfn; url:#pending-image-record; text: pending image record
     type: dfn; for:pending image record; url:#pending-image-record-element; text: element
     type: dfn; for:pending image record; url:#pending-image-record-loadtime; text: loadTime
     type: dfn; for:pending image record; url:#pending-image-record-request; text: request
 </pre>
+
 <pre class=link-defaults>
 spec:dom; type:dfn; text:descendant
 </pre>
@@ -120,9 +117,11 @@ interface PerformanceElementTiming : PerformanceEntry {
     readonly attribute unsigned long naturalHeight;
     readonly attribute DOMString id;
     readonly attribute Element? element;
-    readonly attribute DOMString url;
+    readonly attribute USVString url;
     [Default] object toJSON();
 };
+
+PerformanceElementTiming includes PaintTimingMixin;
 </pre>
 
 A {{PerformanceElementTiming}} object reports timing information about one associated element.
@@ -141,7 +140,7 @@ The {{PerformanceEntry/startTime}} attribute's getter must return the value of <
 
 The {{PerformanceEntry/duration}} attribute's getter must return 0.
 
-The {{PerformanceElementTiming/renderTime}} attribute must return the value it was initialized to.
+The {{PerformanceElementTiming/renderTime}} attribute getter step is to return the [=default paint timestamp=] given [=this=]'s [=PaintTimingMixin/paint timing info=].
 
 The {{PerformanceElementTiming/loadTime}} attribute's getter must return the the value it was initialized to.
 
@@ -189,66 +188,62 @@ We extend the {{Element}} interface as follows:
 
 <pre class="idl">
 partial interface Element {
-    [CEReactions] attribute DOMString elementTiming;
+    [CEReactions, Reflect] attribute DOMString elementTiming;
 };
 </pre>
-
-The {{Element/elementTiming}} attribute must <a>reflect</a> the element's "<code>elementtiming</code>" content attribute.
 
 Report Element Timing {#sec-report-element-timing}
 --------------------------------------------------
 
 <div export algorithm="report element timing">
-    When asked to <dfn>report element timing</dfn> given a {{Document}} |doc|, a timestamp |now|, an [=ordered set=] of [=pending image records=] |paintedImages|, and an [=ordered set=] of [=/elements=] |paintedTextNodes|, perform the following steps:
+    When asked to <dfn>report element timing</dfn> given a {{Document}} |doc|, a [=/paint timing info=] |paintTimingInfo|, an [=ordered set=] of [=pending image records=] |paintedImages|, and an [=ordered set=] of [=/elements=] |paintedTextNodes|, perform the following steps:
 
     1. For each |record| in |paintedImages|:
-        1. Run the <a>report image element timing</a> algorithm passing in |record|, |now|, and |doc|.
+        1. Run the <a>report image element timing</a> algorithm passing in |record|, |paintTimingInfo|, and |doc|.
     1. For each {{Element}} |element| in |paintedTextNodes|:
-        1. Run the <a>report text element timing</a> given |element|, |now|, and |doc|.
+        1. Run the <a>report text element timing</a> given |element|, |paintTimingInfo|, and |doc|.
 </div>
 
 Report Image Element Timing {#sec-report-image-element}
 --------------------------------------------------------
 
 <div algorithm="report image element timing">
-    When asked to <dfn>report image element timing</dfn> given a [=pending image record=] |record|, a DOMHighResTimestamp |renderTime| and a {{Document}} |document|, perform the following steps:
+    When asked to <dfn>report image element timing</dfn> given a [=pending image record=] |record|, a [=/paint timing info=] |paintTimingInfo| and a {{Document}} |document|, perform the following steps:
 
     1. If |record|'s [=pending image record/element=]'s "<code>elementtiming</code>" content attribute is absent, then abort these steps.
     1. Let |intersectionRect| be the value returned by the <a>intersection rect algorithm</a> using |record|'s [=pending image record/element=] as the target and viewport as the root.
-    1. Create and initialize a {{PerformanceElementTiming}} object |entry| with |document|'s [=relevant realm=].
+    1. Create and initialize a {{PerformanceElementTiming}} object |entry| with |document|'s [=relevant realm=], whose [=PaintTimingMixin/paint timing info=] is |paintTimingInfo|.
         1. Initialize |entry|'s <a>request</a> to |record|'s [=pending image record/request=].
         1. Initialize |entry|'s <a>element</a> to |record|'s [=pending image record/element=].
         1. Initialize |entry|'s {{PerformanceEntry/name}} to the {{DOMString}} "image-paint".
-        1. Initialize |entry|'s {{renderTime}} to |renderTime|.
         1. Initialize |entry|'s {{loadTime}} to |record|'s [=pending image record/loadTime=].
         1. Initialize |entry|'s {{intersectionRect}} to |intersectionRect|.
         1. Initialize |entry|'s {{identifier}} to |record|'s [=pending image record/element=]'s "<code>elementtiming</code>" content attribute.
         1. Initialize |entry|'s {{PerformanceElementTiming/naturalWidth}} and {{PerformanceElementTiming/naturalHeight}} by running the same steps for an <{img}>'s {{HTMLImageElement/naturalWidth}} and {{HTMLImageElement/naturalHeight}} attribute getters, but using |record|'s [=pending image record/request=] as the image.
         1. Initialize |entry|'s {{id}} to |record|'s [=pending image record/element=]'s "<code>id</code>" content attribute.
-    1. <a>Queue the PerformanceEntry</a> |entry|.
+    1. [=Queue a paint-timed PerformanceEntry=] given |entry|.
 </div>
 
 Report Text Element Timing {#sec-report-text}
 --------------------------------------------------------
 
 <div algorithm="report text element timing">
-    When asked to <dfn>report text element timing</dfn> given an {{Element}} |element|, a DOMHighResTimestamp |renderTime| and a {{Document}} |document|, perform the following steps:
+    When asked to <dfn>report text element timing</dfn> given an {{Element}} |element|, a [=/paint timing info=] |paintTimingInfo| and a {{Document}} |document|, perform the following steps:
 
     1. If |element|'s "<code>elementtiming</code>" content attribute is absent, then abort these steps.
     1. Let |intersectionRect| be an empty rectangle.
     1. For each {{Text}} <a>node</a> |text| in |element|'s <a>set of owned text nodes</a>:
         1. Augment |intersectionRect| to be smallest rectangle containing the border box of |text| and |intersectionRect|.
     1. Intersect |intersectionRect| with the visual viewport.
-    1. Create and initialize a {{PerformanceElementTiming}} object |entry| with |document|'s [=relevant realm=].
+    1. Create and initialize a {{PerformanceElementTiming}} object |entry| with |document|'s [=relevant realm=], whose [=PaintTimingMixin/paint timing info=] is |paintTimingInfo|.
         1. Initialize |entry|'s <a>element</a> to |element|.
         1. Initialize |entry|'s {{PerformanceEntry/name}} to the {{DOMString}} "text-paint".
-        1. Initialize |entry|'s {{renderTime}} to |renderTime|.
         1. Initialize |entry|'s {{loadTime}} to 0.
         1. Initialize |entry|'s {{intersectionRect}} to |intersectionRect|.
         1. Initialize |entry|'s {{identifier}} to |element|'s "<code>elementtiming</code>" content attribute.
         1. Initialize |entry|'s {{PerformanceElementTiming/naturalWidth}} and {{PerformanceElementTiming/naturalHeight}} to 0.
         1. Initialize |entry|'s {{id}} to |element|'s "<code>id</code>" content attribute.
-    1. <a>Queue the PerformanceEntry</a> |entry|.
+    1. [=Queue a paint-timed PerformanceEntry=] given |entry|.
 </div>
 
 Security & privacy considerations {#sec-security}
@@ -282,7 +277,7 @@ Exposing a coarse {{renderTime}} is anyway not a substantial attack vector, give
     <img src='victim.jpg'/>
     <script>
         // Wait until onload or some time when the PaintTiming entries will be visible.
-        onload() => {
+        window.onload = () => {
             let entry = performance.getEntriesByType('paint')[0];
             top.postMessage(entry.startTime, '*');
         }
