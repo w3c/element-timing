@@ -20,12 +20,6 @@ Complain About: accidental-2119 yes
 <pre class=anchors>
 urlPrefix: https://w3c.github.io/IntersectionObserver/; spec: INTERSECTION-OBSERVER;
     type: dfn; url: #calculate-intersection-rect-algo; text: intersection rect algorithm;
-urlPrefix: https://w3c.github.io/paint-timing/; spec: PAINT-TIMING;
-    type: dfn; url:#set-of-owned-text-nodes; text: set of owned text nodes;
-    type: dfn; url:#pending-image-record; text: pending image record
-    type: dfn; for:pending image record; url:#pending-image-record-element; text: element
-    type: dfn; for:pending image record; url:#pending-image-record-loadtime; text: loadTime
-    type: dfn; for:pending image record; url:#pending-image-record-request; text: request
 </pre>
 
 <pre class=link-defaults>
@@ -125,7 +119,7 @@ The {{PerformanceEntry/startTime}} attribute's getter must return the value of [
 
 The {{PerformanceEntry/duration}} attribute's getter must return 0.
 
-The {{PerformanceElementTiming/loadTime}} attribute's getter must return the the value it was initialized to.
+The {{PerformanceElementTiming/loadTime}} attribute's getter must return the value it was initialized to.
 
 The {{PerformanceElementTiming/intersectionRect}} attribute must return the value it was initialized to.
 
