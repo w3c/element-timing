@@ -57,7 +57,7 @@ Usage example {#sec-example}
 The following example shows an image that is registered for observation via its <code>elementtiming</code> attribute, and an observer gathering the timing information.
 
 <xmp class="example highlight" highlight=html>
-    <img... elementtiming='foobar'/>
+    <img src='photo.jpg' alt='A mountain lake' elementtiming='foobar'>
     <p elementtiming='important-paragraph'>This is text I care about.</p>
     ...
     <script>
