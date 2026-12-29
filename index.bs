@@ -197,7 +197,7 @@ Report Image Element Timing {#sec-report-image-element}
         1. Initialize |entry|'s {{intersectionRect}} to |intersectionRect|.
         1. Initialize |entry|'s {{identifier}} to |record|'s [=pending image record/element=]'s "<code>elementtiming</code>" content attribute.
         1. Initialize |entry|'s {{PerformanceElementTiming/naturalWidth}} and {{PerformanceElementTiming/naturalHeight}} by running the same steps for an <{img}>'s {{HTMLImageElement/naturalWidth}} and {{HTMLImageElement/naturalHeight}} attribute getters, but using |record|'s [=pending image record/request=] as the image.
-        1. Initialize |entry|'s {{id}} to |record|'s [=pending image record/element=]'s "<code>id</code>" content attribute.
+        1. Initialize |entry|'s {{id}} to |record|'s [=pending image record/element=]'s {{Element/id}}.
     1. [=Queue a paint-timed PerformanceEntry=] given |entry|.
 </div>
 
@@ -219,7 +219,7 @@ Report Text Element Timing {#sec-report-text}
         1. Initialize |entry|'s {{intersectionRect}} to |intersectionRect|.
         1. Initialize |entry|'s {{identifier}} to |element|'s "<code>elementtiming</code>" content attribute.
         1. Initialize |entry|'s {{PerformanceElementTiming/naturalWidth}} and {{PerformanceElementTiming/naturalHeight}} to 0.
-        1. Initialize |entry|'s {{id}} to |element|'s "<code>id</code>" content attribute.
+        1. Initialize |entry|'s {{id}} to |element|'s {{Element/id}}.
     1. [=Queue a paint-timed PerformanceEntry=] given |entry|.
 </div>
 
